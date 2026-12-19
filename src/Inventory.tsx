@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 
@@ -34,7 +34,7 @@ function replaceByName<T extends { id: string; name: string }>(entries: T[], ent
 
 function BoxIllustration() {
   return <svg className="box-illustration" viewBox="0 0 160 140" fill="none" aria-hidden="true">
-    <path d="M25 51 80 28l55 23v58l-55 25-55-25V51Z" fill="#E8BE81" />
+    <path d="M25 51 80 28l55 23v58l-55 25-55-25V51Z" fill="#E8BE81" stroke="#8D613D" strokeWidth="3" strokeLinejoin="round" />
     <path d="m25 51 55 25 55-25M80 76v58" stroke="#8D613D" strokeWidth="3" strokeLinejoin="round" />
     <path d="M25 51 12 31 66 8l14 20M135 51l13-20L94 8 80 28" fill="#F6D6A7" stroke="#8D613D" strokeWidth="3" strokeLinejoin="round" />
     <path d="m80 28 55 23-55 25-55-25 55-23Z" fill="#F2CC94" stroke="#8D613D" strokeWidth="3" strokeLinejoin="round" />
@@ -88,6 +88,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [photoInputKey, setPhotoInputKey] = useState(0)
+  const listRef = useRef<HTMLElement>(null)
 
   const refresh = useCallback(async () => {
     const [boxResult, itemResult] = await Promise.all([
@@ -130,6 +131,12 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
   }, [refresh])
 
   useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   async function retryLoad() {
     setLoading(true); setError(null)
@@ -184,7 +191,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
       setBoxes(current => replaceByName(current, result.data))
       setView('list')
       setSearch('')
-      setNotice(boxEditing ? 'Box updated.' : 'Box added.')
+      setNotice(`Box "${result.data.name}" ${boxEditing ? 'updated' : 'created'}.`)
     } catch (err) {
       setError(`Could not save box: ${message(err)}`)
     } finally { setBusy(false) }
@@ -198,7 +205,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
       if (deleteError) throw deleteError
       setBoxes(current => current.filter(entry => entry.id !== box.id))
       if (selectedBoxId === box.id) setSelectedBoxId(null)
-      setNotice('Box deleted.')
+      setNotice(`Box "${box.name}" deleted.`)
     } catch (err) {
       setError(`Could not delete box. Move or delete its items first. ${message(err)}`)
     } finally { setBusy(false) }
@@ -248,7 +255,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
       setSearch('')
       setPhoto(null)
       setPhotoPreview(null)
-      setNotice(itemEditing ? 'Item updated.' : 'Item added.')
+      setNotice(`Item "${result.data.name}" ${itemEditing ? 'updated' : 'created'}.`)
       if (newPath) {
         setPhotos(current => {
           const next = { ...current }
@@ -303,7 +310,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
         delete next[item.id]
         return next
       })
-      setNotice('Item deleted.')
+      setNotice(`Item "${item.name}" deleted.`)
       if (item.photo_path) {
         try {
           const { error: cleanupError } = await client.storage.from(bucket).remove([item.photo_path])
@@ -327,15 +334,17 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
   })
   const boxItems = items.filter(item => item.box_id === selectedBoxId)
   const visibleItems = matchingItems.filter(item => item.box_id === selectedBoxId)
+  const globalError = view === 'list' || loading || !hasLoaded ? error || authError : authError
 
   return (
     <>
       <div className="inventory-header">
-        <div><p className="eyebrow">A PLACE FOR EVERYTHING</p><h1 id="page-title">Your storage</h1>
-          <p>All your things, thoughtfully organized.</p></div>
+        <p className="eyebrow">A PLACE FOR EVERYTHING</p>
+        <h1 id="page-title">Your storage</h1>
         <button className="sign-out" disabled={signingOut || busy} onClick={() => void onSignOut()}>
           {signingOut ? 'Signing out...' : 'Sign out'}
         </button>
+        <p>All your things, thoughtfully organized.</p>
       </div>
       <label className="search-bar">
         <span className="search-icon" aria-hidden="true">⌕</span>
@@ -343,7 +352,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
         <input type="search" placeholder="Search boxes, items, categories..." value={search}
           onChange={event => setSearch(event.target.value)} />
       </label>
-      {(error || authError) && <p className="error" role="alert">{error || authError}</p>}
+      {globalError && <p className="error" role="alert">{globalError}</p>}
       {notice && <p className="success" role="status">{notice}</p>}
       {loading ? <p>Loading inventory...</p> : !hasLoaded ? (
         <button className="secondary" onClick={() => void retryLoad()}>Retry loading inventory</button>
@@ -359,6 +368,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
               <label>Location <span className="required">*</span><input required value={boxForm.location} onChange={event => setBoxForm({ ...boxForm, location: event.target.value })} /></label>
               <label>Notes<textarea value={boxForm.notes} onChange={event => setBoxForm({ ...boxForm, notes: event.target.value })} /></label>
             </div>
+            {error && <p className="error" role="alert">{error}</p>}
             <div className="actions"><button disabled={busy}>Save box</button><button type="button" className="secondary" disabled={busy} onClick={() => { setView('list'); setError(null) }}>Cancel</button></div>
           </form>
         </section>
@@ -384,18 +394,18 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
               <legend>Item picture <span className="required">*</span></legend>
               <p>Take or choose a JPEG, PNG, or WebP photo.</p>
               <div className="form-grid">
-                <label>Take a photo<input key={`camera-${photoInputKey}`} type="file" accept="image/*" capture="environment" disabled={busy} onChange={selectPhoto} /></label>
-                <label>Choose a photo<input key={`gallery-${photoInputKey}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={selectPhoto} /></label>
+                <label className="photo-choice"><input className="photo-input" key={`camera-${photoInputKey}`} type="file" accept="image/*" capture="environment" disabled={busy} onChange={selectPhoto} /><span>Take a photo</span></label>
+                <label className="photo-choice"><input className="photo-input" key={`gallery-${photoInputKey}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={selectPhoto} /><span>Choose a photo</span></label>
               </div>
-              {photo && <p>Selected: {photo.name}. It will be compressed and uploaded when saved.</p>}
               {(photoPreview || (itemEditing && photos[itemEditing])) && <img className="photo-preview" src={photoPreview || (itemEditing ? photos[itemEditing] : undefined)} alt={photo ? 'Selected photo preview' : 'Current item photo'} />}
               {!photo && itemEditing && items.find(item => item.id === itemEditing)?.photo_path && <p>Your current picture will be kept unless you choose another.</p>}
             </fieldset>
+            {error && <p className="error" role="alert">{error}</p>}
             <div className="actions"><button disabled={busy}>Save item</button><button type="button" className="secondary" disabled={busy} onClick={() => { setView('list'); setPhoto(null); setPhotoPreview(null); setError(null) }}>Cancel</button></div>
           </form>
         </section>
       ) : selectedBoxId && selectedBox ? (
-        <section>
+        <section ref={listRef}>
           <button className="back-link" disabled={busy} onClick={() => { setSelectedBoxId(null); setSearch(''); setNotice(null); setError(null) }}>← All boxes</button>
           <div className="section-heading"><div><p className="eyebrow">INSIDE YOUR BOX</p><h2>{selectedBox.name}</h2><p>{selectedBox.location}{selectedBox.notes ? ` · ${selectedBox.notes}` : ''}</p></div></div>
           {!boxItems.length && <div className="empty-state"><BoxIllustration /><h3>No items yet.</h3><p>Add an item to get started.</p></div>}
@@ -413,7 +423,7 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
           </div>
         </section>
       ) : (
-        <section>
+        <section ref={listRef}>
           <div className="section-heading"><div><p className="eyebrow">YOUR COLLECTION</p><h2>My boxes</h2><p>Everything has a place.</p></div><span className="count">{boxes.length} {boxes.length === 1 ? 'BOX' : 'BOXES'}</span></div>
           {!boxes.length && <div className="empty-state"><BoxIllustration /><h3>No boxes yet.</h3><p>Add a box to get started.</p></div>}
           {boxes.length > 0 && !matchingBoxes.length && <p className="no-results">No boxes or items match your search.</p>}
@@ -430,6 +440,10 @@ export default function Inventory({ client, session, onSignOut, signingOut, auth
           </div>
         </section>
       )}
+      {!loading && hasLoaded && view === 'list' &&
+        <button type="button" className="scroll-to-list" onClick={() => listRef.current?.scrollIntoView()}>
+          ↑ Top of list
+        </button>}
     </>
   )
 }

@@ -73,10 +73,6 @@ function App() {
 
   return (
     <main className="shell">
-      <header className="brand">
-        <span className="brand-mark" aria-hidden="true">S</span>
-        <span>Storage Inventory</span>
-      </header>
       <section className={session ? 'inventory' : 'card'} aria-labelledby="page-title">
         {!session && <p className="eyebrow">YOUR PERSONAL INVENTORY</p>}
         {loading ? (

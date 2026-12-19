@@ -62,7 +62,7 @@ Box cards group a small box icon with the centered box name; location, counts
 and notes are not shown on the card. Item cards group the uploaded photo with
 category (and optional subcategory), item name, packed/in-use quantities and
 tags. Notes remain available when editing. The whole search bar highlights
-when focused.
+when focused. Use **Top of list** to return to the start of the box or item list.
 Editing an item lets you move it, change its quantities, or replace its photo.
 Item pictures are required when adding or editing an item; existing items
 without a picture remain visible until edited. On a phone,

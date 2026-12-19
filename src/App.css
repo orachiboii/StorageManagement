@@ -1,6 +1,4 @@
 .shell { max-width: 1050px; margin: 0 auto; padding: 28px 24px 80px; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 1rem; font-weight: 750; }
-.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: white; background: #183c35; }
 .card { width: min(100%, 480px); margin: 10vh auto 0; padding: 40px; background: white; border: 1px solid #e0e7dc; border-radius: 18px; box-shadow: 0 16px 55px #183c3510; }
 .eyebrow { color: #637a65; font-size: .73rem; font-weight: 750; letter-spacing: .12em; }
 h1 { margin: 12px 0; font-size: clamp(2rem, 5vw, 2.7rem); line-height: 1.12; letter-spacing: -.04em; }
@@ -19,13 +17,17 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .notice { margin: 26px 0; padding: 16px; border-radius: 8px; background: #f3f7f1; }
 .notice p { margin: 6px 0 0; }
 .footnote { margin: 24px 0 0; font-size: .85rem; }
-.inventory { max-width: 780px; margin: 60px auto 0; }
-.inventory-header, .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.inventory { max-width: 780px; margin: 20px auto 0; }
+.inventory-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; }
+.section-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 .inventory-header p, .section-heading p { margin: 6px 0; overflow-wrap: anywhere; }
+.inventory-header > p { grid-column: 1 / -1; }
+.inventory-header > .eyebrow { grid-column: 1; grid-row: 1; }
+.inventory-header > h1 { grid-column: 1 / -1; }
 .inventory-header h1 { font-size: clamp(2.4rem, 6vw, 3.8rem); }
 .inventory-header .eyebrow, .section-heading .eyebrow { color: #879785; font-size: .68rem; letter-spacing: .16em; }
-.sign-out { background: transparent; color: #5b7066; padding: 10px 0 10px 20px; white-space: nowrap; }
-.sign-out:hover:not(:disabled) { background: transparent; color: #183c35; }
+.sign-out { grid-column: 2; grid-row: 1; min-height: 38px; background: #dce8dc; color: #183c35; padding: 8px 14px; font-size: .875rem; white-space: nowrap; }
+.sign-out:hover:not(:disabled) { background: #c9dbc9; }
 .search-bar { display: flex; align-items: center; gap: 12px; margin: 36px 0 48px; padding: 0 18px; background: #fff; border: 1px solid #e3ebe1; border-radius: 14px; box-shadow: 0 8px 30px #183c3508; }
 .search-bar:focus-within { outline: 3px solid #c69e48; outline-offset: 3px; }
 .search-icon { flex-shrink: 0; color: #71897b; font-size: 2rem; line-height: 1; }
@@ -78,15 +80,21 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .photo-fields { min-width: 0; margin: 25px 0 0; padding: 0; border: 0; }
 .photo-fields legend { font-weight: 650; }
 .photo-fields p { font-size: .88rem; }
+.editor .photo-choice { margin: 0; cursor: pointer; }
+.editor input.photo-input { position: absolute; width: 1px; min-width: 0; min-height: 0; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.photo-choice span { display: block; padding: 12px 16px; border: 1px solid #b7c8bc; border-radius: 8px; background: #edf2eb; color: #183c35; text-align: center; }
+.photo-choice:hover span { background: #dce8dc; }
+.photo-input:focus-visible + span { outline: 3px solid #c69e48; outline-offset: 3px; }
+.photo-input:disabled + span { opacity: .55; cursor: not-allowed; }
 .item-photo { width: 100%; height: 100%; object-fit: contain; }
-.photo-preview { display: block; max-width: min(100%, 240px); max-height: 200px; object-fit: contain; border-radius: 8px; }
+.photo-preview { display: block; max-width: min(100%, 240px); max-height: 200px; margin-top: 18px; object-fit: contain; border-radius: 8px; }
+.scroll-to-list { position: fixed; right: 20px; bottom: 20px; z-index: 1; box-shadow: 0 4px 16px #183c3533; }
 .editor p, .error, .success { overflow-wrap: anywhere; }
-.success { padding: 12px; border-radius: 8px; background: #e4f4e8; color: #235a34; }
+.success { position: fixed; top: 20px; right: 20px; z-index: 2; width: max-content; max-width: calc(100% - 40px); margin: 0; padding: 12px 18px; border-radius: 8px; background: #e4f4e8; color: #235a34; box-shadow: 0 4px 16px #183c3533; }
 @media (max-width: 540px) {
   .shell { padding: 20px 16px 48px; }
   .card { margin-top: 8vh; padding: 28px 22px; }
-  .inventory { margin-top: 40px; }
-  .inventory-header { align-items: flex-start; }
+  .inventory { margin-top: 12px; }
   .search-bar { margin: 26px 0 36px; }
   .inventory-grid { gap: 24px 14px; }
   .inventory-card { padding: 12px; }
